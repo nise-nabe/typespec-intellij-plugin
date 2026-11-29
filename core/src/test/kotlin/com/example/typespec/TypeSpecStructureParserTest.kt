@@ -346,3 +346,20 @@ class TypeSpecStructureParserLineSplittingTest {
         assertEquals(true, names.contains("property name"), names.toString())
     }
 }
+
+class TypeSpecStructureParserScopeEndTest {
+    @Test
+    fun declarationAfterClosingBraceIsNotAnEnumMember() {
+        val text = """
+            enum Status
+            { active, inactive } model Pet {}
+        """.trimIndent()
+
+        val nodes = TypeSpecStructureParser.parse(text)
+        val enumNode = nodes.first { it.kind == "enum" }
+        assertEquals(
+            listOf("member active", "member inactive"),
+            enumNode.children.map { "${it.kind} ${it.name}" },
+        )
+    }
+}

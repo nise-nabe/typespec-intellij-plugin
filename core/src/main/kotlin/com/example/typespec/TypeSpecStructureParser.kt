@@ -185,8 +185,10 @@ internal object TypeSpecStructureParser {
                 '{' -> depthCurly++
                 '}' -> {
                     if (depthCurly == 0) {
+                        // The declaration body ends here; anything after it on the same
+                        // line is outside the scope and must not be scanned as members.
                         flush(i)
-                        start = i + 1
+                        return members
                     } else {
                         depthCurly--
                     }
