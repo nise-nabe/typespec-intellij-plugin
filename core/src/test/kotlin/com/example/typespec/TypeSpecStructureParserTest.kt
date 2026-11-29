@@ -21,16 +21,71 @@ class TypeSpecStructureParserTest {
     }
 
     @Test
-    fun parseSkipsNestedDeclarations() {
+    fun parseNestsDeclarationsInsideNamespace() {
         val text = """
             namespace Demo {
-              model Pet { name: string; }
+              model Pet {
+                name: string;
+              }
             }
             model Other {}
         """.trimIndent()
 
         val nodes = TypeSpecStructureParser.parse(text)
         assertEquals(listOf("namespace Demo", "model Other"), nodes.map { "${it.kind} ${it.name}" })
+        assertEquals(
+            listOf("model Pet"),
+            nodes[0].children.map { "${it.kind} ${it.name}" },
+        )
+        assertEquals(listOf("property name"), nodes[0].children[0].children.map { "${it.kind} ${it.name}" })
+    }
+
+    @Test
+    fun parseCollectsEnumMembers() {
+        val text = """
+            enum Status {
+              active,
+              inactive,
+            }
+        """.trimIndent()
+
+        val nodes = TypeSpecStructureParser.parse(text)
+        assertEquals(
+            listOf("member active", "member inactive"),
+            nodes.single().children.map { "${it.kind} ${it.name}" },
+        )
+    }
+
+    @Test
+    fun parseCollectsInterfaceOperations() {
+        val text = """
+            interface Items {
+              @get list(): Item[];
+              op read(@path id: string): Item;
+            }
+        """.trimIndent()
+
+        val nodes = TypeSpecStructureParser.parse(text)
+        assertEquals(
+            listOf("operation list", "op read"),
+            nodes.single().children.map { "${it.kind} ${it.name}" },
+        )
+    }
+
+    @Test
+    fun parseCollectsModelPropertiesAcrossNestedScopes() {
+        val text = """
+            model Pet {
+              name: string;
+              tags: string[];
+            }
+        """.trimIndent()
+
+        val nodes = TypeSpecStructureParser.parse(text)
+        assertEquals(
+            listOf("property name", "property tags"),
+            nodes.single().children.map { "${it.kind} ${it.name}" },
+        )
     }
 
     @Test
