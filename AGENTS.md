@@ -16,19 +16,27 @@ These instructions apply to any agent environment: local IDE/CLI agents (Devin C
 3. On failure, run scoped tests (`./gradlew --non-interactive :lsp:test`, etc.). See [docs/cloud-verification.md](docs/cloud-verification.md).
 4. Summarize results against the verification matrix in [docs/lsp-capabilities.md](docs/lsp-capabilities.md).
 
+## Agent primitives (Microsoft APM)
+
+- Canonical repository skills live in `.apm/skills/`. APM generates `.agents/skills/`, `.agents/plugins/`, `.cursor/mcp.json`, and `.github/copilot/settings.json` during environment bootstrap; these generated files are intentionally not committed.
+- Edit skills only under `.apm/skills/`. After editing, run `apm install` and commit only canonical files plus `apm.yml` / `apm.lock.yaml` changes.
+- APM v0.39.1 is installed by `bash .github/scripts/install-apm.sh`. Bootstrap and validation use `apm install --frozen`; audit with `apm audit --ci`. In Devin sessions, prefix those commands with `GIT_CONFIG_GLOBAL=/dev/null` if APM rejects the session's GitHub `insteadOf` rewrite; the external Gradle plugin repository is public.
+
 ## MCP: Gradle Tooling API
 
-The `gradle` MCP server ([nise-nabe/gradle-tapi-mcp-server](https://github.com/nise-nabe/gradle-tapi-mcp-server) v0.13.0) provides token-efficient Gradle access over the Tooling API. Per-tool configuration:
+The `gradle` MCP server comes from the external [`nise-nabe/gradle-tapi-mcp-server`](https://github.com/nise-nabe/gradle-tapi-mcp-server) Agent Plugin declared in `apm.yml`. APM deploys the pinned plugin to `.agents/plugins/gradle-tapi-mcp/` during bootstrap. Per-tool configuration:
 
 | Tool | Config | Notes |
 |------|--------|-------|
-| Cursor | `.cursor/mcp.json` | Canonical config. Devin CLI imports this file automatically (`read_config_from.cursor` defaults to `true`), so no separate `.devin/mcp_config.json` is needed |
-| Junie | `.junie/mcp/mcp.json` | Same server, Junie config layout |
-| Other agents | stdio: `java -jar ~/.local/share/gradle-tapi-mcp-server/gradle-tapi-mcp-server.jar` | Set `GRADLE_PROJECT_DIR` to the workspace root, or call `gradle_connect` with the project path |
+| Cursor | generated `.cursor/mcp.json` | Launches `.agents/plugins/gradle-tapi-mcp/scripts/run-mcp.sh` |
+| GitHub Copilot | generated `.github/copilot/settings.json` | Loads the generated native plugin from `.agents/plugins/gradle-tapi-mcp/` |
+| Devin | upstream Devin plugin packaging | Uses `nise-nabe/gradle-tapi-mcp-server#plugins/gradle-tapi-mcp` |
+| Junie | `.junie/mcp/mcp.json` | Compatibility config; launches the generated external plugin script |
+| Other agents | stdio: `bash .agents/plugins/gradle-tapi-mcp/scripts/run-mcp.sh` | Set `GRADLE_PROJECT_DIR` to the workspace root, or call `gradle_connect` with the project path |
 
-`.cursor/install.sh` installs the JAR to `~/.local/share/gradle-tapi-mcp-server/` (SHA-256 verified, stable `gradle-tapi-mcp-server.jar` symlink). Run it on any Linux/macOS agent machine where the JAR is missing. `GRADLE_PROJECT_DIR` is set to the workspace root by the MCP configs above.
+`.cursor/install.sh` installs APM and generates the locked agent deployment. The external plugin script downloads and checksum-verifies the release JAR lazily under `~/.local/share/gradle-tapi-mcp-server/` when the MCP server starts.
 
-Prefer token-efficient MCP workflows documented in `.cursor/skills/gradle-tapi-mcp/SKILL.md` (read the file even if your agent tool does not surface it as a skill):
+Prefer token-efficient MCP workflows documented in the generated `.agents/plugins/gradle-tapi-mcp/skills/gradle-tapi-mcp/SKILL.md` (read the file even if your agent tool does not surface it as a skill):
 
 1. `gradle_get_build_environment` for resolved Gradle/Java versions
 2. `gradle_get_project_overview` for module hierarchy

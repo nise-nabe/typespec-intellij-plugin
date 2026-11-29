@@ -18,10 +18,10 @@ initialize:
   - name: Install Xvfb (sandbox IDE / UI tests)
     run: sudo apt-get update && sudo apt-get install -y xvfb
 
-  # Downloads the gradle-tapi-mcp-server JAR to ~/.local/share/ (SHA-256
-  # verified). The gh CLI portion warns and skips on non-Cursor environments.
-  - name: Install gradle-tapi-mcp-server JAR
-    run: ./.cursor/install.sh
+  # Installs APM and generates locked agent primitives, including the external
+  # Gradle MCP plugin. The gh CLI portion warns and skips on non-Cursor environments.
+  - name: Install APM agent primitives
+    run: GIT_CONFIG_GLOBAL=/dev/null ./.cursor/install.sh
 
   - name: Pre-accept JetBrains consent for headless IDE
     run: ./scripts/prepare-jetbrains-consent.sh
@@ -57,3 +57,6 @@ knowledge:
       cloud agents should not run. docs/cloud-verification.md has the
       detailed verification guide; docs/lsp-capabilities.md has the
       per-feature verification matrix.
+  - name: apm
+    contents: |
+      GIT_CONFIG_GLOBAL=/dev/null apm install --frozen && GIT_CONFIG_GLOBAL=/dev/null apm audit --ci
