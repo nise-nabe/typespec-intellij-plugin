@@ -176,3 +176,11 @@ AGENTS.local.md
 
 # Github Copilot persisted session migrations, see: https://github.com/microsoft/copilot-intellij-feedback/issues/712#issuecomment-3322062215
 .idea/**/copilot.data.migration.*.xml
+
+# APM dependencies
+apm_modules/
+
+# APM generated deployments
+.agents/
+.cursor/mcp.json
+.github/copilot/settings.json
