@@ -33,8 +33,7 @@ private class TypeSpecStructureViewModel(
     StructureViewModel.ElementInfoProvider {
     override fun getSorters(): Array<Sorter> = arrayOf(Sorter.ALPHA_SORTER)
     override fun isAlwaysShowsPlus(element: StructureViewTreeElement): Boolean = false
-    override fun isAlwaysLeaf(element: StructureViewTreeElement): Boolean =
-        element is TypeSpecDeclarationStructureElement
+    override fun isAlwaysLeaf(element: StructureViewTreeElement): Boolean = false
 }
 
 private class TypeSpecFileStructureElement(
@@ -72,5 +71,8 @@ private class TypeSpecDeclarationStructureElement(
         override fun getLocationString(): String = "line ${node.line + 1}"
         override fun getIcon(unused: Boolean) = psiFile.fileType.icon
     }
-    override fun getChildren(): Array<StructureViewTreeElement> = emptyArray()
+    override fun getChildren(): Array<StructureViewTreeElement> =
+        node.children
+            .map { TypeSpecDeclarationStructureElement(it, psiFile) }
+            .toTypedArray()
 }
