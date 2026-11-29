@@ -41,7 +41,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:ad027ccd7aa7f0793519a4d2acb3210106ad0d5fa627bf9281f946e35d5f07e7
+  content_hash: sha256:0fb5f597b8642bbfd4d5852ea4d4e25302c4c2e672176bb25032f6ac026f6b8b
 - kind: uri
   target: mcp
   value: gradle
@@ -72,4 +72,4 @@ local_deployed_files:
 - .agents/skills/plugin-release
 - .agents/skills/plugin-release/SKILL.md
 local_deployed_file_hashes:
-  .agents/skills/plugin-release/SKILL.md: sha256:ad027ccd7aa7f0793519a4d2acb3210106ad0d5fa627bf9281f946e35d5f07e7
+  .agents/skills/plugin-release/SKILL.md: sha256:0fb5f597b8642bbfd4d5852ea4d4e25302c4c2e672176bb25032f6ac026f6b8b
