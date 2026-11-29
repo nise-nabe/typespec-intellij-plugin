@@ -266,3 +266,21 @@ class TypeSpecRouteParserPathOptionsTest {
         assertEquals("/items/{id}", endpoints.single().path)
     }
 }
+
+class TypeSpecRouteParserPathSyntaxTest {
+    @Test
+    fun backtickQuotedNameKeyIsUsed() {
+        val endpoints = TypeSpecRouteParser.parse(
+            "interface I {\n@get read(@path(#{`name`: \"itemId\"}) id: string): string;\n}",
+        )
+        assertEquals("/{itemId}", endpoints.single().path)
+    }
+
+    @Test
+    fun parenthesizedExplicitNameIsUsed() {
+        val endpoints = TypeSpecRouteParser.parse(
+            "interface I {\n@get read(@path((\"itemId\")) id: string): string;\n}",
+        )
+        assertEquals("/{itemId}", endpoints.single().path)
+    }
+}
