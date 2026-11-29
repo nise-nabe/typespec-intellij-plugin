@@ -100,7 +100,7 @@
 
         <configurationType implementation="com.example.typespec.run.TypeSpecCompileRunConfigurationType"/>
         <runConfigurationProducer implementation="com.example.typespec.run.TypeSpecCompileRunConfigurationProducer"/>
-        <runLineMarkerContributor language="TypeSpec"
+        <runLineMarkerContributor language=""
                                   implementationClass="com.example.typespec.run.TypeSpecCompileRunLineMarkerContributor"/>
     </extensions>
 
