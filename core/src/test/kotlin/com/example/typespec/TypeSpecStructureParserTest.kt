@@ -302,3 +302,47 @@ class TypeSpecStructureParserAllmanTest {
         )
     }
 }
+
+class TypeSpecStructureParserLineSplittingTest {
+    @Test
+    fun semicolonOnNextLineNamespaceIsFileScoped() {
+        val text = """
+            namespace Demo
+            ;
+            model Pet {}
+        """.trimIndent()
+
+        val nodes = TypeSpecStructureParser.parse(text)
+        assertEquals(listOf("namespace Demo"), nodes.map { "${it.kind} ${it.name}" })
+        assertEquals(listOf("model Pet"), nodes.single().children.map { "${it.kind} ${it.name}" })
+    }
+
+    @Test
+    fun membersOnAllmanBraceLineAreCollected() {
+        val text = """
+            model Pet
+            { name: string; }
+        """.trimIndent()
+
+        val nodes = TypeSpecStructureParser.parse(text)
+        assertEquals(
+            listOf("property name"),
+            nodes.single().children.map { "${it.kind} ${it.name}" },
+        )
+    }
+
+    @Test
+    fun propertyAfterMultilineArrayCloseIsCollected() {
+        val text = """
+            model Pet {
+              values: [
+                string,
+              ]; name: string;
+            }
+        """.trimIndent()
+
+        val nodes = TypeSpecStructureParser.parse(text)
+        val names = nodes.single().children.map { "${it.kind} ${it.name}" }
+        assertEquals(true, names.contains("property name"), names.toString())
+    }
+}

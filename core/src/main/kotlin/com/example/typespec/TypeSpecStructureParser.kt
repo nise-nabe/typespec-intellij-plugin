@@ -75,6 +75,13 @@ internal object TypeSpecStructureParser {
                     pendingNode = null
                     if (leadingOpeners > 0) {
                         scopes.addLast(Scope(pending, depth + leadingOpeners))
+                        // Members can follow the brace on the same line: `{ name: string; }`.
+                        val openerIndex = body.indexOf('{')
+                        pending.children += extractMembers(pending, body.substring(openerIndex + 1), index)
+                    } else if (pending.kind == "namespace" && body.trimStart().startsWith(";")) {
+                        // `namespace Name` with the terminating `;` on the next line is
+                        // still a file-scoped namespace.
+                        scopes.addLast(Scope(pending, depth))
                     }
                 }
                 // Continuation lines (expression split across lines) can still be complete
@@ -172,9 +179,9 @@ internal object TypeSpecStructureParser {
         for (i in body.indices) {
             when (body[i]) {
                 '(' -> depthRound++
-                ')' -> depthRound--
+                ')' -> if (depthRound > 0) depthRound--
                 '[' -> depthSquare++
-                ']' -> depthSquare--
+                ']' -> if (depthSquare > 0) depthSquare--
                 '{' -> depthCurly++
                 '}' -> {
                     if (depthCurly == 0) {
