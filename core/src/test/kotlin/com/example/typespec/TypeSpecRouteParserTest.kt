@@ -166,3 +166,75 @@ class TypeSpecRouteParserTest {
         )
     }
 }
+
+class TypeSpecRouteParserEdgeCasesTest {
+    @Test
+    fun explicitPathTemplateNamePositionalIsUsed() {
+        val endpoints = TypeSpecRouteParser.parse(
+            """
+            @route("/items")
+            interface Items {
+                @get read(@path("itemId") id: string): Item;
+            }
+            """.trimIndent(),
+        )
+        assertEquals("/items/{itemId}", endpoints.single().path)
+    }
+
+    @Test
+    fun explicitPathTemplateNameObjectIsUsed() {
+        val endpoints = TypeSpecRouteParser.parse(
+            """
+            @route("/items")
+            interface Items {
+                @get read(@path(#{name: "itemId"}) id: string): Item;
+            }
+            """.trimIndent(),
+        )
+        assertEquals("/items/{itemId}", endpoints.single().path)
+    }
+
+    @Test
+    fun pathMentionsInsideCommentsAndStringsAreIgnored() {
+        val endpoints = TypeSpecRouteParser.parse(
+            """
+            @route("/items")
+            interface Items {
+                // example: read(@path fake: string)
+                @get read(@path id: string): Item;
+            }
+            """.trimIndent(),
+        )
+        assertEquals("/items/{id}", endpoints.single().path)
+    }
+
+    @Test
+    fun semicolonInsideStringDoesNotEndSignature() {
+        val endpoints = TypeSpecRouteParser.parse(
+            """
+            @route("/items")
+            interface Items {
+                @get read(
+                    @doc("use ; carefully")
+                    @path id: string,
+                    @path sub: string,
+                ): Item;
+            }
+            """.trimIndent(),
+        )
+        assertEquals("/items/{id}/{sub}", endpoints.single().path)
+    }
+
+    @Test
+    fun explodedPathVariableIsNotDuplicated() {
+        val endpoints = TypeSpecRouteParser.parse(
+            """
+            @route("/files/{+path}")
+            interface Files {
+                @get read(@path path: string): string;
+            }
+            """.trimIndent(),
+        )
+        assertEquals("/files/{+path}", endpoints.single().path)
+    }
+}

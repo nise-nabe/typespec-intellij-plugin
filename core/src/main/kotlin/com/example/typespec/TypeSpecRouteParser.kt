@@ -32,6 +32,7 @@ object TypeSpecRouteParser {
     // Interface members may omit the `op` keyword (`@get list(): Item[]`), inline or on the next line.
     private val shorthandInlineOperation = Regex("""@(?:get|post|put|delete|patch|head|options)\s+([A-Za-z_][\w]*)\s*\(""")
     private val shorthandLineOperation = Regex("""^([A-Za-z_][\w]*)\s*\(""")
+    private val atPath = Regex("""@path\b""")
 
     fun parse(text: String): List<TypeSpecRouteEndpoint> {
         val endpoints = mutableListOf<TypeSpecRouteEndpoint>()
@@ -39,14 +40,9 @@ object TypeSpecRouteParser {
         var depth = 0
         var pendingRoute: String? = null
         var pendingVerb: String? = null
-        var inBlockComment = false
-        var inTripleString = false
 
-        val lines = text.lines()
-        for ((index, rawLine) in lines.withIndex()) {
-            val scanned = scanLine(rawLine, inBlockComment, inTripleString)
-            inBlockComment = scanned.inBlockComment
-            inTripleString = scanned.inTripleString
+        val scannedLines = scanLines(text.lines())
+        for ((index, scanned) in scannedLines.withIndex()) {
             val clean = scanned.masked.trim()
             if (clean.isEmpty()) {
                 depth += scanned.braceDelta
@@ -93,8 +89,8 @@ object TypeSpecRouteParser {
                     var path = joinPaths(parent, pendingRoute).ifEmpty { "/" }
                     // `@typespec/http` appends `@path` parameters missing from the route template
                     // to the URL, so mirror that here for the displayed path.
-                    for (param in collectPathParameters(lines, index)) {
-                        if (!path.contains("{$param}")) {
+                    for (param in collectPathParameters(scannedLines, index)) {
+                        if (!path.contains("{$param}") && !path.contains("{+$param}")) {
                             path = path.trimEnd('/') + "/{$param}"
                         }
                     }
@@ -127,29 +123,58 @@ object TypeSpecRouteParser {
         return endpoints
     }
 
-    private val pathParameter = Regex("""@path\s+(?:#\{\s*name:\s*"[^"]*"\s*\}\s*,\s*)?([A-Za-z_][\w]*)""")
-
     // Scan the operation signature from its first line until the terminating `;` (bounded),
-    // collecting `@path` parameter names in order.
-    private fun collectPathParameters(lines: List<String>, opLineIndex: Int): List<String> {
+    // collecting `@path` parameter template names in order. Positions in `masked` and `text`
+    // are aligned, so `@path` occurrences are located in the comment- and string-blanked
+    // `masked` variant while names are extracted from the string-preserving `text` variant.
+    private fun collectPathParameters(lines: List<ScannedLine>, opLineIndex: Int): List<String> {
         val params = mutableListOf<String>()
         val seen = mutableSetOf<String>()
         var lookahead = opLineIndex
         val end = minOf(lines.size, opLineIndex + MAX_SIGNATURE_LOOKAHEAD)
         while (lookahead < end) {
-            val line = lines[lookahead]
-            for (match in pathParameter.findAll(line)) {
-                val name = match.groupValues[1]
+            val scanned = lines[lookahead]
+            for (match in atPath.findAll(scanned.masked)) {
+                val name = extractPathParamName(scanned.text, match.range.first) ?: continue
                 if (seen.add(name)) {
                     params += name
                 }
             }
-            if (line.contains(';')) {
+            if (scanned.masked.contains(';')) {
                 break
             }
             lookahead++
         }
         return params
+    }
+
+    // Read the template name of a `@path`-decorated parameter starting at `atIndex` in
+    // string-preserving text. `@path id` uses the parameter name; `@path("itemId") id` and
+    // `@path(#{name: "itemId"}) id` use the explicit template name instead.
+    private fun extractPathParamName(text: String, atIndex: Int): String? {
+        var i = atIndex + "@path".length
+        fun skipWs() {
+            while (i < text.length && text[i].isWhitespace()) i++
+        }
+        skipWs()
+        if (i < text.length && text[i] == '(') {
+            val closeParen = text.indexOf(')', i)
+            if (closeParen == -1) return null
+            val quoteStart = text.indexOf('"', i)
+            if (quoteStart != -1 && quoteStart < closeParen) {
+                val quoteEnd = text.indexOf('"', quoteStart + 1)
+                if (quoteEnd != -1 && quoteEnd < closeParen) {
+                    val explicit = text.substring(quoteStart + 1, quoteEnd)
+                    if (explicit.isNotEmpty()) return explicit
+                }
+            }
+            i = closeParen + 1
+        }
+        skipWs()
+        if (i >= text.length || !(text[i].isLetter() || text[i] == '_')) return null
+        var j = i
+        while (j < text.length && (text[j].isLetterOrDigit() || text[j] == '_')) j++
+        return text.substring(i, j)
     }
 
     private const val MAX_SIGNATURE_LOOKAHEAD = 10
@@ -173,10 +198,24 @@ object TypeSpecRouteParser {
         val inTripleString: Boolean,
     )
 
-    // Comments are blanked in both outputs. `text` keeps string contents so `@route("...")`
-    // arguments survive; `masked` blanks them so decorator names inside strings (for example
-    // `@doc("use @post here")`) are not mistaken for real decorators. Braces inside strings do
-    // not count toward the depth delta.
+    private fun scanLines(lines: List<String>): List<ScannedLine> {
+        val result = ArrayList<ScannedLine>(lines.size)
+        var inBlockComment = false
+        var inTripleString = false
+        for (line in lines) {
+            val scanned = scanLine(line, inBlockComment, inTripleString)
+            result += scanned
+            inBlockComment = scanned.inBlockComment
+            inTripleString = scanned.inTripleString
+        }
+        return result
+    }
+
+    // Comments are blanked with spaces in both outputs so positions stay aligned with the
+    // original line. `text` keeps string contents so `@route("...")` arguments survive;
+    // `masked` blanks them so decorator names inside strings (for example
+    // `@doc("use @post here")`) are not mistaken for real decorators. Braces inside strings
+    // do not count toward the depth delta.
     private fun scanLine(line: String, inBlockComment: Boolean, inTripleString: Boolean): ScannedLine {
         val result = StringBuilder(line.length)
         val masked = StringBuilder(line.length)
@@ -188,8 +227,12 @@ object TypeSpecRouteParser {
         while (i < line.length) {
             when {
                 comment -> {
+                    result.append(' ')
+                    masked.append(' ')
                     if (line.startsWith("*/", i)) {
                         comment = false
+                        result.append(' ')
+                        masked.append(' ')
                         i += 2
                     } else {
                         i++
@@ -213,12 +256,17 @@ object TypeSpecRouteParser {
                     masked.append("\"\"\"")
                     i += 3
                 }
-                !inString && line.startsWith("//", i) -> i = line.length
+                !inString && line.startsWith("//", i) -> {
+                    val remaining = line.length - i
+                    result.append(" ".repeat(remaining))
+                    masked.append(" ".repeat(remaining))
+                    i = line.length
+                }
                 !inString && line.startsWith("/*", i) -> {
                     comment = true
                     i += 2
-                    result.append(' ')
-                    masked.append(' ')
+                    result.append("  ")
+                    masked.append("  ")
                 }
                 line[i] == '\\' && inString -> {
                     result.append(line[i])
