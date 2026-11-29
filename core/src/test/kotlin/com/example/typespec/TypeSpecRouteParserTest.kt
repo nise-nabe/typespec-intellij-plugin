@@ -1,0 +1,128 @@
+package com.example.typespec
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+
+class TypeSpecRouteParserTest {
+    private fun endpoints(text: String): List<String> =
+        TypeSpecRouteParser.parse(text).map { "${it.method} ${it.path} (${it.operationName})" }
+
+    @Test
+    fun parsesInterfaceRoutesWithVerbDecorators() {
+        val text = """
+            import "@typespec/http";
+            using TypeSpec.Http;
+
+            @route("/items")
+            interface Items {
+              @get list(): Item[];
+              @get read(@path id: string): Item;
+              @post create(@body item: Item): Item;
+            }
+        """.trimIndent()
+
+        assertEquals(
+            listOf("GET /items (list)", "GET /items (read)", "POST /items (create)"),
+            endpoints(text),
+        )
+    }
+
+    @Test
+    fun combinesNamespaceAndInterfaceRoutes() {
+        val text = """
+            @route("/api")
+            namespace Api {
+              @route("/pets")
+              interface Pets {
+                @get
+                op list(): Pet[];
+              }
+            }
+        """.trimIndent()
+
+        assertEquals(listOf("GET /api/pets (list)"), endpoints(text))
+    }
+
+    @Test
+    fun appliesOperationLevelRoute() {
+        val text = """
+            interface Items {
+              @route("/special/{id}")
+              @get
+              op readSpecial(@path id: string): Item;
+            }
+        """.trimIndent()
+
+        assertEquals(listOf("GET /special/{id} (readSpecial)"), endpoints(text))
+    }
+
+    @Test
+    fun inlineFormIsParsed() {
+        val text = """@route("/items") interface Items { @get op list(): Item[]; }"""
+
+        assertEquals(listOf("GET /items (list)"), endpoints(text))
+    }
+
+    @Test
+    fun ignoresOperationsWithoutVerb() {
+        val text = """
+            interface Items {
+              op helper(): void;
+            }
+        """.trimIndent()
+
+        assertEquals(emptyList<String>(), endpoints(text))
+    }
+
+    @Test
+    fun ignoresRoutesInComments() {
+        val text = """
+            // @route("/commented")
+            // @get op nope(): void;
+            /* @route("/block") */
+            @route("/real")
+            interface Items {
+              @get op list(): Item[];
+            }
+        """.trimIndent()
+
+        assertEquals(listOf("GET /real (list)"), endpoints(text))
+    }
+
+    @Test
+    fun pathTemplateBracesDoNotBreakScoping() {
+        val text = """
+            @route("/items/{id}")
+            interface Items {
+              @get op read(@path id: string): Item;
+            }
+            @route("/other")
+            interface Other {
+              @post op create(): void;
+            }
+        """.trimIndent()
+
+        assertEquals(
+            listOf("GET /items/{id} (read)", "POST /other (create)"),
+            endpoints(text),
+        )
+    }
+
+    @Test
+    fun scopesDoNotLeakAcrossSiblingInterfaces() {
+        val text = """
+            @route("/a")
+            interface A {
+              @get op listA(): void;
+            }
+            interface B {
+              @get op listB(): void;
+            }
+        """.trimIndent()
+
+        assertEquals(
+            listOf("GET /a (listA)", "GET / (listB)"),
+            endpoints(text),
+        )
+    }
+}

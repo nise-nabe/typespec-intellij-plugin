@@ -9,6 +9,7 @@ All notable changes to this project will be documented in this file.
 - New File templates: **TypeSpec File** (bare namespace) and **TypeSpec Service** (REST skeleton) in the project view New menu
 - tsp compile diagnostics in the TypeSpec Output tool window are clickable and navigate to the referenced `.tsp` file, line, and column. The output view now uses the IDE console component
 - Run gutter icon at the top of `.tsp` files, wired to the TypeSpec compile run configuration
+- TypeSpec HTTP operations (`@typespec/http` verb decorators under `@route` scopes) appear in the Endpoints tool window, grouped by file, with navigation to the operation line. Routes are scanned heuristically since `.tsp` files have no PSI tree; see `TypeSpecRouteParser` for limitations
 
 ### Changed
 
