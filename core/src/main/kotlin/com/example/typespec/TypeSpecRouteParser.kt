@@ -160,14 +160,17 @@ object TypeSpecRouteParser {
         if (i < text.length && text[i] == '(') {
             val closeParen = text.indexOf(')', i)
             if (closeParen == -1) return null
-            val quoteStart = text.indexOf('"', i)
-            if (quoteStart != -1 && quoteStart < closeParen) {
-                val quoteEnd = text.indexOf('"', quoteStart + 1)
-                if (quoteEnd != -1 && quoteEnd < closeParen) {
-                    val explicit = text.substring(quoteStart + 1, quoteEnd)
-                    if (explicit.isNotEmpty()) return explicit
-                }
+            val args = text.substring(i + 1, closeParen).trimStart()
+            val explicit = when {
+                // Object form: only the `name` key is the template name; other keys
+                // (`style`, `explode`) may carry unrelated string values.
+                args.startsWith("#{") ->
+                    Regex("\\bname\\s*:\\s*\"([^\"]+)\"").find(args)?.groupValues?.get(1)
+                args.startsWith("\"") ->
+                    Regex("^\"([^\"]+)\"").find(args)?.groupValues?.get(1)
+                else -> null
             }
+            if (!explicit.isNullOrEmpty()) return explicit
             i = closeParen + 1
         }
         skipWs()

@@ -238,3 +238,31 @@ class TypeSpecRouteParserEdgeCasesTest {
         assertEquals("/files/{+path}", endpoints.single().path)
     }
 }
+
+class TypeSpecRouteParserPathOptionsTest {
+    @Test
+    fun styleKeyBeforeNameIsNotUsedAsTemplateName() {
+        val endpoints = TypeSpecRouteParser.parse(
+            """
+            @route("/items")
+            interface Items {
+                @get read(@path(#{style: "simple", name: "itemId"}) id: string): Item;
+            }
+            """.trimIndent(),
+        )
+        assertEquals("/items/{itemId}", endpoints.single().path)
+    }
+
+    @Test
+    fun objectWithoutNameUsesParameterName() {
+        val endpoints = TypeSpecRouteParser.parse(
+            """
+            @route("/items")
+            interface Items {
+                @get read(@path(#{style: "matrix"}) id: string): Item;
+            }
+            """.trimIndent(),
+        )
+        assertEquals("/items/{id}", endpoints.single().path)
+    }
+}
