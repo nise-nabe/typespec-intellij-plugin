@@ -41,6 +41,9 @@
         <lang.syntaxHighlighterFactory language="TypeSpec"
                                        implementationClass="com.example.typespec.highlighting.TypeSpecSyntaxHighlighterFactory"/>
 
+        <lang.parserDefinition language="TypeSpec"
+                               implementationClass="com.example.typespec.TypeSpecParserDefinition"/>
+
         <lang.psiStructureViewFactory language="TypeSpec"
                                       implementationClass="com.example.typespec.TypeSpecStructureViewFactory"/>
 
