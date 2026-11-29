@@ -8,7 +8,7 @@ internal data class TypeSpecTspConfigFinding(
 /**
  * Files next to tspconfig.yaml that can supply an entrypoint when `entrypoint` is omitted.
  *
- * @typespec/compiler 1.17.0 (`resolveTypeSpecEntrypointForDir`) uses, in order,
+ * @typespec/compiler 1.18.0 (`resolveTypeSpecEntrypointForDir`) uses, in order,
  * `package.json` `exports["."].typespec`, then `tspMain`, then `main.tsp`.
  */
 internal data class TypeSpecTspConfigProjectHints(

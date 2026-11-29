@@ -21,6 +21,7 @@ internal class TypeSpecSyntaxHighlighter : SyntaxHighlighterBase() {
         when (tokenType) {
             TypeSpecTokenTypes.KEYWORD -> KEYWORD_KEYS
             TypeSpecTokenTypes.DECORATOR -> DECORATOR_KEYS
+            TypeSpecTokenTypes.DIRECTIVE -> DIRECTIVE_KEYS
             TypeSpecTokenTypes.STRING -> STRING_KEYS
             TypeSpecTokenTypes.LINE_COMMENT -> LINE_COMMENT_KEYS
             TypeSpecTokenTypes.BLOCK_COMMENT -> BLOCK_COMMENT_KEYS
@@ -37,6 +38,10 @@ internal class TypeSpecSyntaxHighlighter : SyntaxHighlighterBase() {
         val DECORATOR = TextAttributesKey.createTextAttributesKey(
             "TYPESPEC_DECORATOR",
             DefaultLanguageHighlighterColors.METADATA,
+        )
+        val DIRECTIVE = TextAttributesKey.createTextAttributesKey(
+            "TYPESPEC_DIRECTIVE",
+            DefaultLanguageHighlighterColors.KEYWORD,
         )
         val STRING = TextAttributesKey.createTextAttributesKey(
             "TYPESPEC_STRING",
@@ -61,6 +66,7 @@ internal class TypeSpecSyntaxHighlighter : SyntaxHighlighterBase() {
 
         private val KEYWORD_KEYS = arrayOf(KEYWORD)
         private val DECORATOR_KEYS = arrayOf(DECORATOR)
+        private val DIRECTIVE_KEYS = arrayOf(DIRECTIVE)
         private val STRING_KEYS = arrayOf(STRING)
         private val LINE_COMMENT_KEYS = arrayOf(LINE_COMMENT)
         private val BLOCK_COMMENT_KEYS = arrayOf(BLOCK_COMMENT)

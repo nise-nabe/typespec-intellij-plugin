@@ -536,6 +536,37 @@ class TypeSpecLexerTest {
 
     private data class Token(val type: IElementType, val text: String)
 
+    @Test
+    fun tokenizesDeclarationExpressionKeywordsInExpressionPosition() {
+        val source = """
+            |model Foo {
+            |  status: @doc("the current status") enum { active, inactive };
+            |  unit: scalar extends string;
+            |  inner: model Inner { x: string };
+            |  choice: union { one: string, two: int32 };
+            |}
+        """.trimMargin()
+
+        val tokens = tokenize(source)
+        val keywords = tokens.filter { it.type == TypeSpecTokenTypes.KEYWORD }.map { it.text }
+        for (expected in listOf("model", "enum", "scalar", "model", "union", "extends")) {
+            assertTrue(expected in keywords, "expected keyword $expected in $keywords")
+        }
+    }
+
+    @Test
+    fun tokenizesCompilerDirectives() {
+        val tokens = tokenize("#suppress \"@typespec/http/no-foo\" \"reason\"")
+        assertEquals(TypeSpecTokenTypes.DIRECTIVE, tokens[0].type)
+        assertEquals("#suppress", tokens[0].text)
+    }
+
+    @Test
+    fun hashOpenBraceIsNotADirective() {
+        val tokens = tokenize("const x = #{ name: \"a\" };")
+        assertTrue(tokens.none { it.type == TypeSpecTokenTypes.DIRECTIVE })
+    }
+
     private fun tokenize(source: String): List<Token> {
         val lexer = TypeSpecLexer()
         lexer.start(source)

@@ -8,9 +8,9 @@ import org.junit.jupiter.api.Test
 class TypeSpecPackageDescriptorsTest {
     @Test
     fun cliAndLspServerShareTheDownloadableCompilerVersion() {
-        assertEquals("1.17.0", TypeSpecPackageDescriptors.DOWNLOADABLE_COMPILER_VERSION)
-        assertEquals("1.17.0", rawVersion(TypeSpecPackageDescriptors.compilerCli))
-        assertEquals("1.17.0", rawVersion(TypeSpecPackageDescriptors.lspServer))
+        assertEquals("1.18.0", TypeSpecPackageDescriptors.DOWNLOADABLE_COMPILER_VERSION)
+        assertEquals("1.18.0", rawVersion(TypeSpecPackageDescriptors.compilerCli))
+        assertEquals("1.18.0", rawVersion(TypeSpecPackageDescriptors.lspServer))
     }
 
     private fun rawVersion(descriptor: LspServerPackageDescriptor): String =
