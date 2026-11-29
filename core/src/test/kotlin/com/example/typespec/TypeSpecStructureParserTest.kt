@@ -14,9 +14,11 @@ class TypeSpecStructureParserTest {
         """.trimIndent()
 
         val nodes = TypeSpecStructureParser.parse(text)
+        // `namespace Demo;` is file-scoped, so the remaining declarations nest under it.
+        assertEquals(listOf("namespace Demo"), nodes.map { "${it.kind} ${it.name}" })
         assertEquals(
-            listOf("namespace Demo", "model Pet", "interface HasName", "op listPets"),
-            nodes.map { "${it.kind} ${it.name}" },
+            listOf("model Pet", "interface HasName", "op listPets"),
+            nodes.single().children.map { "${it.kind} ${it.name}" },
         )
     }
 
@@ -164,6 +166,76 @@ class TypeSpecStructureParserTest {
 
         val nodes = TypeSpecStructureParser.parse(text)
         assertEquals(0, nodes[0].line)
-        assertEquals(2, nodes[1].line)
+        assertEquals(2, nodes[0].children.single().line)
+    }
+}
+
+class TypeSpecStructureParserHierarchyTest {
+    private fun describe(nodes: List<TypeSpecStructureNode>, indent: String = ""): List<String> =
+        nodes.flatMap { node ->
+            listOf("$indent${node.kind} ${node.name}") + describe(node.children, "$indent  ")
+        }
+
+    @Test
+    fun fileScopedNamespaceGroupsFollowingDeclarations() {
+        val text = """
+            namespace Demo;
+            model Pet {
+              name: string;
+            }
+        """.trimIndent()
+
+        val nodes = TypeSpecStructureParser.parse(text)
+        assertEquals(
+            listOf("namespace Demo", "  model Pet", "    property name"),
+            describe(nodes),
+        )
+    }
+
+    @Test
+    fun inlineMembersOnDeclarationLineAreCollected() {
+        val nodes = TypeSpecStructureParser.parse("model Pet { name: string; age: int32; }")
+        assertEquals(
+            listOf("property name", "property age"),
+            nodes.single().children.map { "${it.kind} ${it.name}" },
+        )
+    }
+
+    @Test
+    fun inlineEnumMembersAreCollected() {
+        val nodes = TypeSpecStructureParser.parse("enum Status { active, inactive }")
+        assertEquals(
+            listOf("member active", "member inactive"),
+            nodes.single().children.map { "${it.kind} ${it.name}" },
+        )
+    }
+
+    @Test
+    fun multipleMembersOnOneLineInsideBlockAreCollected() {
+        val text = """
+            model Pet {
+              name: string; age: int32;
+            }
+        """.trimIndent()
+
+        val nodes = TypeSpecStructureParser.parse(text)
+        assertEquals(
+            listOf("property name", "property age"),
+            nodes.single().children.map { "${it.kind} ${it.name}" },
+        )
+    }
+
+    @Test
+    fun declarationAfterTrailingCommaEnumIsNotSwallowed() {
+        val text = """
+            enum Status {
+              active,
+              inactive,
+            }
+            model Pet {}
+        """.trimIndent()
+
+        val nodes = TypeSpecStructureParser.parse(text)
+        assertEquals(listOf("enum Status", "model Pet"), nodes.map { "${it.kind} ${it.name}" })
     }
 }

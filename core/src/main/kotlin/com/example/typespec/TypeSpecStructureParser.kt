@@ -74,15 +74,19 @@ internal object TypeSpecStructureParser {
                     } else {
                         roots += node
                     }
-                    if (body.substring(declMatch.range.last + 1).contains('{')) {
+                    val rest = body.substring(declMatch.range.last + 1)
+                    val braceIndex = rest.indexOf('{')
+                    if (braceIndex != -1) {
                         scopes.addLast(Scope(node, depth + 1))
+                        node.children += extractMembers(node, rest.substring(braceIndex + 1), index)
+                    } else if (declMatch.groupValues[1] == "namespace") {
+                        // `namespace Name;` applies to the rest of the file without braces.
+                        scopes.addLast(Scope(node, depth))
                     }
                 } else {
                     val scope = scopes.lastOrNull()
                     if (scope != null && depth == scope.contentDepth) {
-                        extractMember(scope.node, body, index)?.let { member ->
-                            scope.node.children += member
-                        }
+                        scope.node.children += extractMembers(scope.node, body, index)
                     }
                 }
             }
@@ -90,6 +94,10 @@ internal object TypeSpecStructureParser {
             if (body.isNotBlank()) {
                 val last = body.trimEnd().lastOrNull()
                 continuation = last != null && last in CONTINUATION_CHARS
+            } else if (clean.substring(0, i).contains('}')) {
+                // A line of only closing braces cannot be part of a continued expression;
+                // without this reset a trailing-comma enum would swallow the next declaration.
+                continuation = false
             }
             for (j in i until clean.length) {
                 when (clean[j]) {
@@ -105,6 +113,46 @@ internal object TypeSpecStructureParser {
             }
         }
         return roots.map { freeze(it) }
+    }
+
+    // Split a line into member segments and extract each. Models and interfaces separate
+    // members with `;`, enums with `,` or newlines. Separators inside parentheses or nested
+    // braces do not split, and strings are already blanked by the comment/string stripper.
+    private fun extractMembers(parent: MutableNode, body: String, line: Int): List<MutableNode> {
+        val separator = if (parent.kind == "enum") ',' else ';'
+        val members = mutableListOf<MutableNode>()
+        var depthRound = 0
+        var depthCurly = 0
+        var start = 0
+        fun flush(endExclusive: Int) {
+            val segment = body.substring(start, endExclusive)
+            if (segment.isNotBlank()) {
+                extractMember(parent, segment, line)?.let { members += it }
+            }
+        }
+        for (i in body.indices) {
+            when (body[i]) {
+                '(' -> depthRound++
+                ')' -> depthRound--
+                '{' -> depthCurly++
+                '}' -> {
+                    if (depthCurly == 0) {
+                        flush(i)
+                        start = i + 1
+                    } else {
+                        depthCurly--
+                    }
+                }
+                separator -> {
+                    if (depthRound == 0 && depthCurly == 0) {
+                        flush(i)
+                        start = i + 1
+                    }
+                }
+            }
+        }
+        flush(body.length)
+        return members
     }
 
     private fun extractMember(parent: MutableNode, body: String, line: Int): MutableNode? {
