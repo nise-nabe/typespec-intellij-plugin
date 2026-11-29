@@ -1,0 +1,75 @@
+lockfile_version: '4'
+apm_version: 0.39.1
+manifest_targets:
+- copilot
+- cursor
+dependencies:
+- repo_url: nise-nabe/gradle-tapi-mcp-server
+  name: gradle-tapi-mcp
+  host: github.com
+  resolved_commit: 6bea3276b1599ce4475002f28be410f6a6975d42
+  resolved_ref: main
+  version: 0.16.1
+  virtual_path: plugins/gradle-tapi-mcp
+  is_virtual: true
+  package_type: agent_plugin
+  content_hash: sha256:ed8b5f302c5fd0175bb79e46cad0f92689038b98ee3ca80c996d9dd27f742913
+  native_plugin:
+    name: gradle-tapi-mcp
+    root: .agents/plugins/gradle-tapi-mcp
+    fingerprint: sha256:ed8b5f302c5fd0175bb79e46cad0f92689038b98ee3ca80c996d9dd27f742913
+    marketplace:
+      name: apm-p-48e65bc0
+      path: ./.agents/plugins
+  native_declared:
+  - copilot
+deployments:
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/plugin-release
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/plugin-release/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:ad027ccd7aa7f0793519a4d2acb3210106ad0d5fa627bf9281f946e35d5f07e7
+- kind: uri
+  target: mcp
+  value: gradle
+  runtime: cursor
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:ea406d8155e18c789f1058b05d39d5ccee70c416a6feefaecffdefed3cd4ad80
+mcp_servers:
+- gradle
+mcp_configs:
+  gradle:
+    name: gradle
+    transport: stdio
+    args:
+    - .agents/plugins/gradle-tapi-mcp/scripts/run-mcp.sh
+    registry: false
+    tools:
+    - '*'
+    command: bash
+    targets:
+    - cursor
+mcp_target_servers:
+  cursor:
+  - gradle
+local_deployed_files:
+- .agents/skills/plugin-release
+- .agents/skills/plugin-release/SKILL.md
+local_deployed_file_hashes:
+  .agents/skills/plugin-release/SKILL.md: sha256:ad027ccd7aa7f0793519a4d2acb3210106ad0d5fa627bf9281f946e35d5f07e7
