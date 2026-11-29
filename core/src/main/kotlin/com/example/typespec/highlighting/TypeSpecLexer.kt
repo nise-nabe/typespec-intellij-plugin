@@ -139,6 +139,16 @@ internal class TypeSpecLexer : LexerBase() {
                 emit(TypeSpecTokenTypes.WHITESPACE, Scan(end, continueState))
             }
             current == '@' -> advanceDecorator(continueState)
+            current == '#' && tokenStart + 1 < endOffset &&
+                (buffer[tokenStart + 1].isLetter() || buffer[tokenStart + 1] == '_') -> {
+                // Compiler directive such as `#suppress` / `#deprecated`. `#{` (object value) and
+                // a bare `#` stay operation signs.
+                var end = tokenStart + 1
+                while (end < endOffset && isIdentifierPart(buffer[end])) {
+                    end++
+                }
+                emit(TypeSpecTokenTypes.DIRECTIVE, Scan(end, continueState))
+            }
             current == '$' || current.isLetter() || current == '_' -> {
                 var end = tokenStart + 1
                 while (end < endOffset && isIdentifierPart(buffer[end])) {

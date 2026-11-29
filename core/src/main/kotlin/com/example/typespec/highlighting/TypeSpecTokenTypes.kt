@@ -9,6 +9,7 @@ internal object TypeSpecTokenTypes {
     val STRING = IElementType("TSP_STRING", TypeSpecLanguage)
     val KEYWORD = IElementType("TSP_KEYWORD", TypeSpecLanguage)
     val DECORATOR = IElementType("TSP_DECORATOR", TypeSpecLanguage)
+    val DIRECTIVE = IElementType("TSP_DIRECTIVE", TypeSpecLanguage)
     val IDENTIFIER = IElementType("TSP_IDENTIFIER", TypeSpecLanguage)
     val NUMBER = IElementType("TSP_NUMBER", TypeSpecLanguage)
     val OPERATION_SIGN = IElementType("TSP_OPERATION_SIGN", TypeSpecLanguage)

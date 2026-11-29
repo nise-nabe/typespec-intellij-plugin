@@ -163,14 +163,14 @@ internal class TypeSpecCreateProjectDialog : DialogWrapper(true) {
 
     companion object {
         /**
-         * Built-in `tsp init` template ids from `@typespec/compiler` 1.17.0 `templates/scaffolding.json`.
+         * Built-in `tsp init` template ids from `@typespec/compiler` 1.18.0 `templates/scaffolding.json`.
          * The REST scaffold key is `rest` (not `generic-rest-api`).
          */
         internal const val DEFAULT_TEMPLATE = "empty"
         internal const val REST_TEMPLATE = "rest"
 
         /**
-         * Emitter marked `selected` in the 1.17.0 `rest` template. `tsp init -y` always includes it;
+         * Emitter marked `selected` in the 1.18.0 `rest` template. `tsp init -y` always includes it;
          * `--template-emitters` cannot turn it off.
          */
         internal const val REST_SELECTED_EMITTER = "@typespec/openapi3"
@@ -183,7 +183,7 @@ internal class TypeSpecCreateProjectDialog : DialogWrapper(true) {
         )
 
         /**
-         * Emitters from the 1.17.0 `rest` template that are not selected by default.
+         * Emitters from the 1.18.0 `rest` template that are not selected by default.
          * Checked boxes are passed as `--template-emitters`.
          */
         internal val REST_OPTIONAL_EMITTERS = listOf(

@@ -87,7 +87,7 @@ class TypeSpecTspConfigSchemaProviderTest : TypeSpecBasePlatformTestCase() {
     fun embeddedSchemaSuggestsKnownFeaturesAndAllowsCompilerNulls() {
         val root = loadSchemaRoot()
         val comment = stringValue(root, "\$comment")
-        assertTrue(comment.contains("1.17.0"))
+        assertTrue(comment.contains("1.18.0"))
         assertTrue(comment.contains("features"))
         assertFalse(comment.contains("Unchanged from 1.13.0"))
 
@@ -103,6 +103,7 @@ class TypeSpecTspConfigSchemaProviderTest : TypeSpecBasePlatformTestCase() {
                 "auto-decorators",
                 "type-info-provider",
                 "union-extends",
+                "typeref",
             ),
             stringValues(arrayValue(knownFeatures, "enum")),
         )
@@ -127,6 +128,10 @@ class TypeSpecTspConfigSchemaProviderTest : TypeSpecBasePlatformTestCase() {
         assertEquals(
             "Enables experimental union `extends` clauses in project code.",
             stringValue(objectValue(metadata, "union-extends"), "description"),
+        )
+        assertEquals(
+            "Enables the typeref function for creating type-reference values.",
+            stringValue(objectValue(metadata, "typeref"), "description"),
         )
         val freeFormFeature = featureBranches.valueList[1] as JsonObject
         assertEquals("string", stringValue(freeFormFeature, "type"))
