@@ -25,7 +25,9 @@ private class TypeSpecDiagnosticConsoleFilter(
     override fun applyFilter(line: String, entireLength: Int): Filter.Result? {
         val workingDirectory = project.basePath?.let { Paths.get(it) }
         val link = TypeSpecDiagnosticLinkParser.parse(line, workingDirectory) ?: return null
-        val virtualFile = LocalFileSystem.getInstance().findFileByPath(link.path.toString()) ?: return null
+        val virtualFile = LocalFileSystem.getInstance().findFileByPath(link.path.toString())
+            ?: findByRelativeSuffix(link)
+            ?: return null
         // tsp prints 1-based lines and 0-based columns; clamp defensively.
         val hyperlinkInfo = OpenFileHyperlinkInfo(
             project,
@@ -39,6 +41,19 @@ private class TypeSpecDiagnosticConsoleFilter(
             hyperlinkInfo,
         )
     }
+
+    // tsp prints paths relative to the compile working directory, which is the TypeSpec project
+    // root and can be a nested directory inside the IDE project (monorepos). When the direct
+    // resolution misses, fall back to the indexed file whose path ends with the relative path.
+    private fun findByRelativeSuffix(link: TypeSpecDiagnosticLink) =
+        com.intellij.openapi.application.ReadAction.compute<com.intellij.openapi.vfs.VirtualFile?, RuntimeException> {
+            val suffix = link.rawPath.replace('\\', '/').trimStart('/')
+            val fileName = suffix.substringAfterLast('/')
+            com.intellij.psi.search.FilenameIndex.getVirtualFilesByName(
+                fileName,
+                com.intellij.psi.search.GlobalSearchScope.projectScope(project),
+            ).firstOrNull { it.path.endsWith(suffix) }
+        }
 }
 
 @Service(Service.Level.PROJECT)
