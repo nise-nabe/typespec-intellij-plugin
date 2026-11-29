@@ -239,3 +239,66 @@ class TypeSpecStructureParserHierarchyTest {
         assertEquals(listOf("enum Status", "model Pet"), nodes.map { "${it.kind} ${it.name}" })
     }
 }
+
+class TypeSpecStructureParserSeparatorsTest {
+    @Test
+    fun commaSeparatedModelPropertiesAreCollected() {
+        val nodes = TypeSpecStructureParser.parse("model Pet { name: string, age: int32 }")
+        assertEquals(
+            listOf("property name", "property age"),
+            nodes.single().children.map { "${it.kind} ${it.name}" },
+        )
+    }
+
+    @Test
+    fun semicolonSeparatedEnumMembersAreCollected() {
+        val nodes = TypeSpecStructureParser.parse("enum Status { active; inactive; }")
+        assertEquals(
+            listOf("member active", "member inactive"),
+            nodes.single().children.map { "${it.kind} ${it.name}" },
+        )
+    }
+
+    @Test
+    fun braceOnNextLineNamespaceDoesNotSwallowFollowingTopLevel() {
+        val text = """
+            namespace Demo
+            {
+              model Pet {}
+            }
+            model Other {}
+        """.trimIndent()
+
+        val nodes = TypeSpecStructureParser.parse(text)
+        assertEquals(listOf("namespace Demo", "model Other"), nodes.map { "${it.kind} ${it.name}" })
+        assertEquals(listOf("model Pet"), nodes[0].children.map { "${it.kind} ${it.name}" })
+    }
+
+    @Test
+    fun templateConstraintBraceDoesNotOpenModelBody() {
+        val text = "model Pet<T extends { x: string }> { name: string; }"
+        val nodes = TypeSpecStructureParser.parse(text)
+        assertEquals(
+            listOf("property name"),
+            nodes.single().children.map { "${it.kind} ${it.name}" },
+        )
+    }
+}
+
+class TypeSpecStructureParserAllmanTest {
+    @Test
+    fun allmanStyleModelNestsProperties() {
+        val text = """
+            model Pet
+            {
+              name: string;
+            }
+        """.trimIndent()
+
+        val nodes = TypeSpecStructureParser.parse(text)
+        assertEquals(
+            listOf("property name"),
+            nodes.single().children.map { "${it.kind} ${it.name}" },
+        )
+    }
+}

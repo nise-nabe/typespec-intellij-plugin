@@ -38,6 +38,7 @@ internal object TypeSpecStructureParser {
     fun parse(text: String): List<TypeSpecStructureNode> {
         val roots = mutableListOf<MutableNode>()
         val scopes = ArrayDeque<Scope>()
+        var pendingNode: MutableNode? = null
         var depth = 0
         var inBlockComment = false
         var continuation = false
@@ -53,12 +54,29 @@ internal object TypeSpecStructureParser {
                 }
                 i++
             }
-            while (scopes.isNotEmpty() && depth < scopes.last().contentDepth) {
+            var leadingOpeners = 0
+            var k = i
+            while (k < clean.length && clean[k].isWhitespace()) {
+                k++
+            }
+            while (k + leadingOpeners < clean.length && clean[k + leadingOpeners] == '{') {
+                leadingOpeners++
+            }
+            // Braces opening at the start of this line (Allman style) raise the depth before
+            // any content, so scopes declared on the previous line must not be popped yet.
+            while (scopes.isNotEmpty() && depth + leadingOpeners < scopes.last().contentDepth) {
                 scopes.removeLast()
             }
 
             val body = clean.substring(i)
             if (body.isNotBlank()) {
+                val pending = pendingNode
+                if (pending != null) {
+                    pendingNode = null
+                    if (leadingOpeners > 0) {
+                        scopes.addLast(Scope(pending, depth + leadingOpeners))
+                    }
+                }
                 // Continuation lines (expression split across lines) can still be complete
                 // enum members, so only declaration detection is suppressed there.
                 val declMatch = if (!continuation) declarationPattern.find(body) else null
@@ -75,13 +93,17 @@ internal object TypeSpecStructureParser {
                         roots += node
                     }
                     val rest = body.substring(declMatch.range.last + 1)
-                    val braceIndex = rest.indexOf('{')
+                    val braceIndex = indexOfBodyBrace(rest)
                     if (braceIndex != -1) {
                         scopes.addLast(Scope(node, depth + 1))
                         node.children += extractMembers(node, rest.substring(braceIndex + 1), index)
-                    } else if (declMatch.groupValues[1] == "namespace") {
+                    } else if (declMatch.groupValues[1] == "namespace" && rest.contains(';')) {
                         // `namespace Name;` applies to the rest of the file without braces.
                         scopes.addLast(Scope(node, depth))
+                    } else if (!rest.contains(";")) {
+                        // Opening brace may sit on a following line (Allman style); the
+                        // scope is pushed when that line arrives.
+                        pendingNode = node
                     }
                 } else {
                     val scope = scopes.lastOrNull()
@@ -115,14 +137,31 @@ internal object TypeSpecStructureParser {
         return roots.map { freeze(it) }
     }
 
+    // First `{` outside template parameter lists and parentheses; braces inside a template
+    // constraint such as `model Pet<T extends { x: string }>` do not open the model body.
+    private fun indexOfBodyBrace(text: String): Int {
+        var depthAngle = 0
+        var depthRound = 0
+        for (i in text.indices) {
+            when (text[i]) {
+                '<' -> depthAngle++
+                '>' -> if (depthAngle > 0) depthAngle--
+                '(' -> depthRound++
+                ')' -> depthRound--
+                '{' -> if (depthAngle == 0 && depthRound == 0) return i
+            }
+        }
+        return -1
+    }
+
     // Split a line into member segments and extract each. Models and interfaces separate
     // members with `;`, enums with `,` or newlines. Separators inside parentheses or nested
     // braces do not split, and strings are already blanked by the comment/string stripper.
     private fun extractMembers(parent: MutableNode, body: String, line: Int): List<MutableNode> {
-        val separator = if (parent.kind == "enum") ',' else ';'
         val members = mutableListOf<MutableNode>()
         var depthRound = 0
         var depthCurly = 0
+        var depthSquare = 0
         var start = 0
         fun flush(endExclusive: Int) {
             val segment = body.substring(start, endExclusive)
@@ -134,6 +173,8 @@ internal object TypeSpecStructureParser {
             when (body[i]) {
                 '(' -> depthRound++
                 ')' -> depthRound--
+                '[' -> depthSquare++
+                ']' -> depthSquare--
                 '{' -> depthCurly++
                 '}' -> {
                     if (depthCurly == 0) {
@@ -143,8 +184,8 @@ internal object TypeSpecStructureParser {
                         depthCurly--
                     }
                 }
-                separator -> {
-                    if (depthRound == 0 && depthCurly == 0) {
+                ',', ';' -> {
+                    if (depthRound == 0 && depthCurly == 0 && depthSquare == 0) {
                         flush(i)
                         start = i + 1
                     }
