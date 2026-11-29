@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$comment": "Aligned with @typespec/compiler 1.17.0 packages/compiler/src/config/config-schema.ts (TypeSpecConfigJsonSchema) and packages/compiler/src/core/features.ts. AJV nullable:true is represented as JSON Schema type null. features items suggest known compiler feature names and still allow other strings.",
+  "$comment": "Aligned with @typespec/compiler 1.18.0 packages/compiler/src/config/config-schema.ts (TypeSpecConfigJsonSchema) and packages/compiler/src/core/features.ts. AJV nullable:true is represented as JSON Schema type null. features items suggest known compiler feature names and still allow other strings.",
   "title": "TypeSpec Project Configuration",
   "type": "object",
   "additionalProperties": false,
@@ -34,7 +34,8 @@
               "declaration-expressions",
               "auto-decorators",
               "type-info-provider",
-              "union-extends"
+              "union-extends",
+              "typeref"
             ],
             "x-intellij-enum-order-sensitive": true,
             "x-intellij-enum-metadata": {
@@ -52,6 +53,9 @@
               },
               "union-extends": {
                 "description": "Enables experimental union `extends` clauses in project code."
+              },
+              "typeref": {
+                "description": "Enables the typeref function for creating type-reference values."
               }
             }
           },
@@ -128,15 +132,18 @@
       }
     },
     "linter": {
+      "description": "Linter configuration. Rule names accept the full form `@typespec/http/no-foo`, the scope-stripped short form `http/no-foo` (@typespec/compiler 1.16+), or a library-declared alias.",
       "type": ["object", "null"],
       "properties": {
         "extends": {
+          "description": "Rulesets to extend. Use `library/ruleSet` for library rulesets or the `file:` prefix (@typespec/compiler 1.16+) to reference a standalone YAML ruleset file, e.g. `file:./rulesets/mine.yaml`.",
           "type": ["array", "null"],
           "items": {
             "type": "string"
           }
         },
         "enable": {
+          "description": "Enable or configure individual rules. Keys are rule names (full, short, or alias); values are `true` or a severity/options object.",
           "type": ["object", "null"],
           "additionalProperties": {
             "oneOf": [
@@ -146,6 +153,7 @@
           }
         },
         "disable": {
+          "description": "Disable individual rules. Keys are rule names (full, short, or alias); values are the reason the rule is disabled.",
           "type": ["object", "null"],
           "additionalProperties": {
             "type": "string"

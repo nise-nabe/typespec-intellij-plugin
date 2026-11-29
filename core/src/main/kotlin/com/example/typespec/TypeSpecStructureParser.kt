@@ -11,10 +11,15 @@ internal object TypeSpecStructureParser {
         """^(namespace|model|interface|enum|union|alias|op|using)\s+([A-Za-z_][\w.]*)""",
     )
 
+    // A line ending with one of these continues an expression on the next line, so a
+    // declaration-expression keyword (1.17+) at the next line start is not a new declaration.
+    private const val CONTINUATION_CHARS = "=,(|&"
+
     fun parse(text: String): List<TypeSpecStructureNode> {
         val nodes = mutableListOf<TypeSpecStructureNode>()
         var depth = 0
         var inBlockComment = false
+        var continuation = false
         for ((index, rawLine) in text.lines().withIndex()) {
             val stripped = stripCommentsAndStrings(rawLine, inBlockComment)
             inBlockComment = stripped.inBlockComment
@@ -27,7 +32,7 @@ internal object TypeSpecStructureParser {
                 }
                 i++
             }
-            if (depth == 0) {
+            if (depth == 0 && !continuation) {
                 declarationPattern.find(clean.substring(i))?.let { match ->
                     nodes += TypeSpecStructureNode(
                         name = match.groupValues[2],
@@ -35,6 +40,10 @@ internal object TypeSpecStructureParser {
                         line = index,
                     )
                 }
+            }
+            if (clean.isNotBlank()) {
+                val last = clean.trimEnd().lastOrNull()
+                continuation = last != null && last in CONTINUATION_CHARS
             }
             for (j in i until clean.length) {
                 when (clean[j]) {

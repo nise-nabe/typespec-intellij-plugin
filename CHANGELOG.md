@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- Bump the default downloadable `@typespec/compiler` from 1.17.0 to 1.18.0 when a project has no local compiler (CLI and language server). Keywords, `tsp init` templates, and entrypoint resolution are unchanged in 1.18.0 and were verified against the released package
+
+### Added
+
+- Suggest the `typeref` compiler feature in the bundled `tspconfig.yaml` schema, with its description
+- Highlight `#suppress` / `#deprecated` compiler directives as directive tokens instead of plain operation signs
+- Document 1.16+ linter capabilities in the bundled `tspconfig.yaml` schema: `file:`-prefixed standalone YAML rulesets in `linter.extends`, and short or aliased rule names in `linter.enable` / `linter.disable`
+
+### Fixed
+
+- Structure view no longer lists declaration expressions (`model`/`enum`/`union`/`scalar` used in expression position, 1.17+) that start a continuation line, such as a named `model` after `alias X =`
+
 ## [0.3.0] - 2026-11-29
 
 ### Fixed

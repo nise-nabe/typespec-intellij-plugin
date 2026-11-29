@@ -9,7 +9,7 @@ object TypeSpecPackageDescriptors {
      * `@typespec/compiler` version the IDE downloads when a project has no local install.
      * Shared by the CLI (`tsp`) and the language server (`tsp-server`).
      */
-    const val DOWNLOADABLE_COMPILER_VERSION = "1.17.0"
+    const val DOWNLOADABLE_COMPILER_VERSION = "1.18.0"
 
     val compilerCli: LspServerPackageDescriptor = object : LspServerPackageDescriptor(
         TYPESPEC_COMPILER_PACKAGE_NAME,

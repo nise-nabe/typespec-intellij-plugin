@@ -85,6 +85,25 @@ class TypeSpecStructureParserTest {
     }
 
     @Test
+    fun parseIgnoresDeclarationExpressionsOnContinuationLines() {
+        val text = """
+            alias Status =
+              enum { active, inactive };
+            alias Boxed =
+              model Inner { x: string };
+            alias Choice = string |
+              int32;
+            model Real {}
+        """.trimIndent()
+
+        val nodes = TypeSpecStructureParser.parse(text)
+        assertEquals(
+            listOf("alias Status", "alias Boxed", "alias Choice", "model Real"),
+            nodes.map { "${it.kind} ${it.name}" },
+        )
+    }
+
+    @Test
     fun parseTracksLineNumbers() {
         val text = "namespace Demo;\n\nop listPets(): void;"
 
