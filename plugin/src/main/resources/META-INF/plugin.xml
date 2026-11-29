@@ -41,6 +41,9 @@
         <lang.syntaxHighlighterFactory language="TypeSpec"
                                        implementationClass="com.example.typespec.highlighting.TypeSpecSyntaxHighlighterFactory"/>
 
+        <lang.parserDefinition language="TypeSpec"
+                               implementationClass="com.example.typespec.TypeSpecParserDefinition"/>
+
         <lang.psiStructureViewFactory language="TypeSpec"
                                       implementationClass="com.example.typespec.TypeSpecStructureViewFactory"/>
 
@@ -100,6 +103,8 @@
 
         <configurationType implementation="com.example.typespec.run.TypeSpecCompileRunConfigurationType"/>
         <runConfigurationProducer implementation="com.example.typespec.run.TypeSpecCompileRunConfigurationProducer"/>
+        <microservices.endpointsProvider implementation="com.example.typespec.endpoints.TypeSpecEndpointsProvider"/>
+
         <runLineMarkerContributor language=""
                                   implementationClass="com.example.typespec.run.TypeSpecCompileRunLineMarkerContributor"/>
     </extensions>
