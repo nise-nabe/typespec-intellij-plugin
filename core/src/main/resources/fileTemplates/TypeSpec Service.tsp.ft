@@ -1,0 +1,16 @@
+import "@typespec/http";
+
+using TypeSpec.Http;
+
+namespace ${NAME};
+
+@route("/items")
+interface Items {
+  @get list(): Item[];
+  @get read(@path id: string): Item;
+}
+
+model Item {
+  id: string;
+  name: string;
+}

@@ -10,6 +10,7 @@ dependencies {
     intellijPlatform {
         bundledPlugin("JavaScript")
         bundledPlugin("NodeJS")
+        bundledModule("intellij.platform.execution.impl")
         testFramework(TestFrameworkType.Platform)
     }
 }

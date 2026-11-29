@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- New File templates: **TypeSpec File** (bare namespace) and **TypeSpec Service** (REST skeleton) in the project view New menu
+- tsp compile diagnostics in the TypeSpec Output tool window are clickable and navigate to the referenced `.tsp` file, line, and column. The output view now uses the IDE console component
+- Run gutter icon at the top of `.tsp` files, wired to the TypeSpec compile run configuration
+
 ### Changed
 
 - Bump the default downloadable `@typespec/compiler` from 1.17.0 to 1.18.0 when a project has no local compiler (CLI and language server). Keywords, `tsp init` templates, and entrypoint resolution are unchanged in 1.18.0 and were verified against the released package
