@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-29
+
 ### Fixed
 
 - Suggest known `@typespec/compiler` 1.17.0 feature names in the bundled `tspconfig.yaml` schema, and still accept names added by a newer compiler
