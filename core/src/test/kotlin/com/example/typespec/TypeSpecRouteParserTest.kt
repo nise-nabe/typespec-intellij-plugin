@@ -22,7 +22,7 @@ class TypeSpecRouteParserTest {
         """.trimIndent()
 
         assertEquals(
-            listOf("GET /items (list)", "GET /items (read)", "POST /items (create)"),
+            listOf("GET /items (list)", "GET /items/{id} (read)", "POST /items (create)"),
             endpoints(text),
         )
     }
@@ -106,6 +106,46 @@ class TypeSpecRouteParserTest {
             listOf("GET /items/{id} (read)", "POST /other (create)"),
             endpoints(text),
         )
+    }
+
+    @Test
+    fun decoratorNamesInsideStringsAreNotDetected() {
+        val text = """
+            interface Items {
+              @doc("use @post for creation instead")
+              @get
+              op list(): Item[];
+            }
+        """.trimIndent()
+
+        assertEquals(listOf("GET / (list)"), endpoints(text))
+    }
+
+    @Test
+    fun pathParametersNotInRouteTemplateAreAppended() {
+        val text = """
+            @route("/items")
+            interface Items {
+              @get
+              op read(
+                @path id: string,
+              ): Item;
+            }
+        """.trimIndent()
+
+        assertEquals(listOf("GET /items/{id} (read)"), endpoints(text))
+    }
+
+    @Test
+    fun pathParametersAlreadyInRouteTemplateAreNotDuplicated() {
+        val text = """
+            interface Items {
+              @route("/items/{id}")
+              @get op read(@path id: string): Item;
+            }
+        """.trimIndent()
+
+        assertEquals(listOf("GET /items/{id} (read)"), endpoints(text))
     }
 
     @Test

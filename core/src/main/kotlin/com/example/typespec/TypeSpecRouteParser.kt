@@ -42,11 +42,12 @@ object TypeSpecRouteParser {
         var inBlockComment = false
         var inTripleString = false
 
-        for ((index, rawLine) in text.lines().withIndex()) {
+        val lines = text.lines()
+        for ((index, rawLine) in lines.withIndex()) {
             val scanned = scanLine(rawLine, inBlockComment, inTripleString)
             inBlockComment = scanned.inBlockComment
             inTripleString = scanned.inTripleString
-            val clean = scanned.text.trim()
+            val clean = scanned.masked.trim()
             if (clean.isEmpty()) {
                 depth += scanned.braceDelta
                 continue
@@ -64,7 +65,7 @@ object TypeSpecRouteParser {
                 }
             }
 
-            routeDecorator.find(clean)?.let { match ->
+            routeDecorator.find(scanned.text)?.let { match ->
                 pendingRoute = match.groupValues[1]
             }
             verbDecorator.find(clean)?.let { match ->
@@ -89,9 +90,17 @@ object TypeSpecRouteParser {
             if (operationName != null) {
                 if (verb != null) {
                     val parent = scopes.lastOrNull()?.second ?: ""
+                    var path = joinPaths(parent, pendingRoute).ifEmpty { "/" }
+                    // `@typespec/http` appends `@path` parameters missing from the route template
+                    // to the URL, so mirror that here for the displayed path.
+                    for (param in collectPathParameters(lines, index)) {
+                        if (!path.contains("{$param}")) {
+                            path = path.trimEnd('/') + "/{$param}"
+                        }
+                    }
                     endpoints += TypeSpecRouteEndpoint(
                         method = verb,
-                        path = joinPaths(parent, pendingRoute).ifEmpty { "/" },
+                        path = path,
                         operationName = operationName,
                         line = index,
                     )
@@ -118,6 +127,33 @@ object TypeSpecRouteParser {
         return endpoints
     }
 
+    private val pathParameter = Regex("""@path\s+(?:#\{\s*name:\s*"[^"]*"\s*\}\s*,\s*)?([A-Za-z_][\w]*)""")
+
+    // Scan the operation signature from its first line until the terminating `;` (bounded),
+    // collecting `@path` parameter names in order.
+    private fun collectPathParameters(lines: List<String>, opLineIndex: Int): List<String> {
+        val params = mutableListOf<String>()
+        val seen = mutableSetOf<String>()
+        var lookahead = opLineIndex
+        val end = minOf(lines.size, opLineIndex + MAX_SIGNATURE_LOOKAHEAD)
+        while (lookahead < end) {
+            val line = lines[lookahead]
+            for (match in pathParameter.findAll(line)) {
+                val name = match.groupValues[1]
+                if (seen.add(name)) {
+                    params += name
+                }
+            }
+            if (line.contains(';')) {
+                break
+            }
+            lookahead++
+        }
+        return params
+    }
+
+    private const val MAX_SIGNATURE_LOOKAHEAD = 10
+
     private fun joinPaths(parent: String, route: String?): String {
         if (route.isNullOrEmpty()) {
             return parent
@@ -131,15 +167,19 @@ object TypeSpecRouteParser {
 
     private data class ScannedLine(
         val text: String,
+        val masked: String,
         val braceDelta: Int,
         val inBlockComment: Boolean,
         val inTripleString: Boolean,
     )
 
-    // Comments are blanked; string contents are kept so `@route("...")` arguments survive,
-    // but braces inside strings do not count toward the depth delta.
+    // Comments are blanked in both outputs. `text` keeps string contents so `@route("...")`
+    // arguments survive; `masked` blanks them so decorator names inside strings (for example
+    // `@doc("use @post here")`) are not mistaken for real decorators. Braces inside strings do
+    // not count toward the depth delta.
     private fun scanLine(line: String, inBlockComment: Boolean, inTripleString: Boolean): ScannedLine {
         val result = StringBuilder(line.length)
+        val masked = StringBuilder(line.length)
         var comment = inBlockComment
         var triple = inTripleString
         var inString = false
@@ -159,15 +199,18 @@ object TypeSpecRouteParser {
                     if (line.startsWith("\"\"\"", i)) {
                         triple = false
                         result.append("\"\"\"")
+                        masked.append("\"\"\"")
                         i += 3
                     } else {
                         result.append(line[i])
+                        masked.append(' ')
                         i++
                     }
                 }
                 !inString && line.startsWith("\"\"\"", i) -> {
                     triple = true
                     result.append("\"\"\"")
+                    masked.append("\"\"\"")
                     i += 3
                 }
                 !inString && line.startsWith("//", i) -> i = line.length
@@ -175,17 +218,21 @@ object TypeSpecRouteParser {
                     comment = true
                     i += 2
                     result.append(' ')
+                    masked.append(' ')
                 }
                 line[i] == '\\' && inString -> {
                     result.append(line[i])
+                    masked.append(' ')
                     if (i + 1 < line.length) {
                         result.append(line[i + 1])
+                        masked.append(' ')
                     }
                     i += 2
                 }
                 line[i] == '"' -> {
                     inString = !inString
                     result.append(line[i])
+                    masked.append(line[i])
                     i++
                 }
                 else -> {
@@ -194,12 +241,15 @@ object TypeSpecRouteParser {
                             '{' -> braceDelta++
                             '}' -> braceDelta--
                         }
+                        masked.append(line[i])
+                    } else {
+                        masked.append(' ')
                     }
                     result.append(line[i])
                     i++
                 }
             }
         }
-        return ScannedLine(result.toString(), braceDelta, comment, triple)
+        return ScannedLine(result.toString(), masked.toString(), braceDelta, comment, triple)
     }
 }
